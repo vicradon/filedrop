@@ -344,7 +344,7 @@ function fileIcon(name, type) {
     ["#e8833a", " ppt pptx odp key "],
     ["#8e5cf0", " zip rar 7z tar gz tgz bz2 xz "],
     ["#d6409f", " mp3 wav flac aac ogg m4a opus mp4 mov mkv avi webm m4v "],
-    ["#0e9aa7", " js mjs ts jsx tsx json html css py rb go rs java c cpp h sh yml yaml xml sql md "],
+    ["#0e9aa7", " js mjs cjs ts jsx tsx json html htm css scss less py ipyn rb go rs java kt swif c cc cpp hpp h cs php pl lua r m dart scal sh bash zsh ps1 yml yaml toml ini xml sql md tex vue diff "],
   ];
   var color = "";
   for (var g = 0; g < groups.length; g++) {
@@ -658,6 +658,7 @@ var HINTS = [
   ['json', function (s) { if (!/^\s*[\[{]/.test(s)) return false; try { JSON.parse(s); return true; } catch (e) { return false; } }],
   ['php', /<\?php/],
   ['python', /^\s*(def \w+\(.*\)\s*(->.*)?:|class \w+(\(.*\))?:|from [\w.]+ import |import \w+(\s+as \w+)?\s*$|if __name__ ==)/m],
+  ['matlab', /\b(disp|fprintf|linspace|zeros|ones|meshgrid|subplot|xlabel|ylabel|imshow|imread|numel|fftshift)\s*\(.*\)\s*;|^\s*function\s+(\[[^\]]*\]|\w+)\s*=\s*\w+\s*\(|^\s*%[^\n]*\n[\s\S]*\bend\s*$|\.\^/m],
   ['typescript', /^\s*(interface \w+|type \w+\s*=)|:\s*(string|number|boolean|any|void)\b[^:]*[;,)=]/m],
   ['java', /\b(public|private|protected)\s+(static\s+)?(final\s+)?(class|void|int|String|boolean)\b|System\.out\./],
   ['go', /^\s*package \w+\s*$[\s\S]*\bfunc\b|^\s*func (\(\w+ \*?\w+\) )?\w+\(/m],
@@ -703,7 +704,9 @@ function hl() {
   });
 }
 </script>
-<script src="${HLJS}/highlight.min.js" onload="hl()"></script>`;
+<script src="${HLJS}/highlight.min.js"></script>
+${["matlab", "latex", "dart", "powershell", "dockerfile", "scala"].map((l) => `<script src="${HLJS}/languages/${l}.min.js"></script>`).join("\n")}
+<script>hl()</script>`;
 
 // "Download all": fetch each file and zip it in the browser with client-zip, so the Worker
 // only streams (no CPU-heavy zipping). Each fetch counts as a download for one-time drops.
