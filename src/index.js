@@ -425,6 +425,10 @@ pre code.hljs{background:transparent;padding:0}
 .zlist li{display:flex;gap:12px;padding:2px 0;color:var(--fg)}
 .zlist li span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zlist li span+span{color:var(--mute);flex:none}
+.zlist{max-height:240px;overflow-y:auto}
+.zlist li{align-items:center}
+.zlist .rm{flex:none;width:22px;height:22px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--mute);border:1px solid transparent}
+.zlist .rm:hover,.zlist .rm:focus-visible{color:var(--danger);border-color:var(--line)}
 .fl{list-style:none;margin:0;padding:0}
 .fl>li{padding:12px 0;border-top:1px solid var(--line)}
 .fl>li:first-child{border-top:0;padding-top:0}
@@ -479,6 +483,10 @@ function addFiles(list) {
     var dup = picked.some(function (p) { return p.name === x.name && p.size === x.size && p.lastModified === x.lastModified; });
     if (!dup) picked.push(x);
   });
+  setPicked(picked);
+}
+function setPicked(list) {
+  picked = list;
   var dt = new DataTransfer();
   picked.forEach(function (x) { dt.items.add(x); });
   fi.files = dt.files;
@@ -502,10 +510,17 @@ function show() {
     return;
   }
   var ul = el('ul'); ul.className = 'zlist';
-  picked.slice(0, 6).forEach(function (x) {
-    var li = el('li'); li.appendChild(el('span', x.name)); li.appendChild(el('span', fmtSize(x.size))); ul.appendChild(li);
+  picked.forEach(function (x, i) {
+    var li = el('li'), rm = el('button');
+    li.appendChild(el('span', x.name)); li.appendChild(el('span', fmtSize(x.size)));
+    rm.type = 'button'; rm.className = 'rm'; rm.title = 'Remove'; rm.setAttribute('aria-label', 'Remove ' + x.name);
+    rm.innerHTML = '<svg viewBox="0 0 14 14" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
+    rm.onclick = function (ev) { // inside the <label>: don't open the file picker
+      ev.preventDefault(); ev.stopPropagation();
+      setPicked(picked.filter(function (_, k) { return k !== i; }));
+    };
+    li.appendChild(rm); ul.appendChild(li);
   });
-  if (n > 6) ul.appendChild(el('li', '+ ' + (n - 6) + ' more'));
   var t = el('b', n + ' files · ' + fmtSize(totalSize()));
   t.style.color = totalSize() > MAX_BYTES || n > MAX_FILES ? 'var(--danger)' : 'var(--fg)';
   zl.appendChild(t);
@@ -513,7 +528,7 @@ function show() {
   zl.appendChild(el('div', 'Drag, paste or tap to add more'));
 }
 fi.onchange = function () { addFiles(Array.prototype.slice.call(fi.files)); };
-xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); picked = []; fi.value = ''; show(); };
+xb.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); setPicked([]); };
 
 // Files win over text. Files chosen: fold away the text box. Typing: fold away the picker.
 function sync() {
