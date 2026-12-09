@@ -1,6 +1,6 @@
 # Drop
 
-cl1p-style dropper on Cloudflare Workers + R2. Visit `/<name>`: if empty, upload a file or paste text; if taken, view or download it. Drops expire after 1 h, 1 day or 7 days, or can be one-time (deleted after the first download or view).
+cl1p-style dropper on Cloudflare Workers + R2. Visit `/<name>`: if empty, upload a file or paste text; if taken, view or download it. Drop one file, several files (up to 50, ~95 MB together; downloadable one by one or as a zip), or text. Code is syntax-highlighted, with the language detected for pasted snippets. Drops expire after 1 h, 1 day or 7 days, or can be one-time (deleted after the first download or view).
 
 ## Deploy
 
