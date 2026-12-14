@@ -419,6 +419,7 @@ button,.btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px
 pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;max-height:60vh;overflow:auto}
 pre.code{white-space:pre;word-break:normal}
 pre code.hljs{background:transparent;padding:0}
+pre a{color:var(--acc);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .lang{font-size:12px;color:var(--mute);margin:0 0 6px;text-transform:lowercase}
 #zl{display:block}
 .zlist{list-style:none;margin:10px auto 0;padding:0;max-width:440px;text-align:left;font-size:14px}
@@ -667,6 +668,41 @@ const codeBlock = (code, lang) =>
 const HL_ASSETS = String.raw`<link rel="stylesheet" href="${HLJS}/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="${HLJS}/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <script>
+// Turns http(s):// and www. links in a preview into clickable links. Works on text nodes, so it
+// runs the same on plain text and on highlighted code, and never touches the copied text.
+var URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'\x60]+/gi;
+function linkify(root) {
+  var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [], n;
+  while ((n = walk.nextNode())) if (!(n.parentNode.closest && n.parentNode.closest('a'))) nodes.push(n);
+  nodes.forEach(function (node) {
+    var text = node.nodeValue, m, last = 0, frag = null;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text))) {
+      var url = m[0];
+      // Trailing punctuation belongs to the sentence ("see https://a.com."), unless it closes a ( in the URL.
+      while (/[.,;:!?'")\]]$/.test(url)) {
+        var c = url.slice(-1);
+        if (c === ')' && (url.match(/\(/g) || []).length >= (url.match(/\)/g) || []).length) break;
+        url = url.slice(0, -1);
+      }
+      if (!/[\w/]/.test(url.slice(-1)) || url.length < 5) continue;
+      frag = frag || document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement('a');
+      a.href = /^www\./i.test(url) ? 'https://' + url : url;
+      a.textContent = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer nofollow';
+      frag.appendChild(a);
+      last = m.index + url.length;
+      URL_RE.lastIndex = last;
+    }
+    if (!frag) return;
+    frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  });
+}
+document.querySelectorAll('code[data-hl]').forEach(linkify);
 var SUBSET = ['python','javascript','typescript','java','c','cpp','csharp','go','rust','kotlin','swift','php','ruby','sql','bash','json','yaml','xml','css','scss','markdown','diff'];
 // Cheap, high-confidence hints first; highlight.js auto-detect (over SUBSET) for the rest.
 var HINTS = [
@@ -711,6 +747,7 @@ function hl() {
     el.innerHTML = r.value;
     el.classList.add('hljs');
     el.parentNode.classList.add('code');
+    linkify(el);
     var tag = el.parentNode.previousElementSibling, def = hljs.getLanguage(r.language || lang);
     if (tag && tag.classList.contains('lang') && def) {
       tag.textContent = def.name + (known ? '' : ' · detected');
